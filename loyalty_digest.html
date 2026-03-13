@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loyalty Digest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; background: #f8f8f8; color: #292928; padding: 16px; max-width: 480px; margin: 0 auto; }
+
+/* Drop zone */
+.drop-zone { border: 2px dashed #292928; border-radius: 16px; padding: 48px 20px; text-align: center; background: #fff; cursor: pointer; transition: all 0.2s; }
+.drop-zone:hover, .drop-zone.dragover { border-color: #c3f832; background: #292928; }
+.drop-zone:hover p, .drop-zone.dragover p { color: #fff; }
+.drop-zone p { color: #666; font-size: 15px; transition: color 0.2s; }
+.drop-zone code { background: #292928; color: #c3f832; padding: 2px 8px; border-radius: 4px; font-size: 13px; }
+.drop-zone input { display: none; }
+.hidden { display: none; }
+
+/* Header */
+.header { margin-bottom: 20px; }
+.header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+.header .stats { font-size: 14px; color: #666; line-height: 1.4; }
+.header .stats .lost-amount { color: #292928; font-weight: 600; }
+
+/* Tabs — pill style */
+.tabs { display: flex; gap: 0; background: #e8e8e8; border-radius: 12px; padding: 3px; margin-bottom: 14px; }
+.tab { flex: 1; padding: 8px 4px; border: none; border-radius: 10px; background: transparent; cursor: pointer; font-size: 12px; font-weight: 600; color: #888; text-align: center; transition: all 0.2s; white-space: nowrap; font-family: inherit; }
+.tab.active { background: #292928; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+.tab .count { font-weight: 700; display: block; font-size: 14px; color: inherit; margin-top: 1px; }
+
+/* Filters */
+.filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.selects-row { display: flex; gap: 6px; }
+.select-full, .selects-row select { width: 100%; padding: 8px 10px; border: 2px solid #292928; border-radius: 10px; font-size: 13px; font-family: inherit; font-weight: 500; background: #fff; color: #292928; appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23292928' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+.selects-row select { flex: 1; min-width: 0; }
+.checkboxes { display: flex; gap: 12px; }
+.checkboxes label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; cursor: pointer; font-weight: 500; }
+.checkboxes input[type="checkbox"] { width: 16px; height: 16px; accent-color: #292928; }
+
+/* Cards */
+.cards { display: flex; flex-direction: column; gap: 12px; }
+
+.card { background: #fff; border-radius: 16px; padding: 16px; border: 2px solid #d0d0d0; transition: all 0.15s; }
+.card:hover { border-color: #292928; }
+.card.vip { border-color: #8b5cf6; }
+.card.vip:hover { border-color: #7c3aed; }
+.card.done { opacity: 0.4; }
+
+/* Card header */
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.card-name-block { flex: 1; min-width: 0; }
+.card-name { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; }
+.vip-pill { display: inline-flex; align-items: center; gap: 3px; background: #8b5cf6; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; letter-spacing: 0.3px; }
+.card-phone { font-size: 15px; color: #292928; margin-top: 3px; font-weight: 700; letter-spacing: 0.3px; }
+
+/* Ratio pill */
+.ratio-pill { font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+.pill-green { color: #fff; background: #22c55e; }
+.pill-orange { color: #fff; background: #f97316; }
+.pill-red { color: #fff; background: #ef4444; }
+
+/* Ratio bar */
+.ratio-bar-wrap { margin-bottom: 14px; }
+.ratio-bar-track { height: 6px; background: #e8e8e8; border-radius: 3px; overflow: hidden; }
+.ratio-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.bar-green { background: #22c55e; }
+.bar-orange { background: #f97316; }
+.bar-red { background: #ef4444; }
+.ratio-bar-labels { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: #999; font-weight: 500; }
+
+/* Details grid */
+.card-details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px 8px; margin-bottom: 12px; }
+.detail-item { display: flex; flex-direction: column; }
+.detail-label { font-size: 11px; color: #999; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.detail-value { font-size: 14px; font-weight: 700; color: #292928; margin-top: 1px; }
+
+/* Message */
+.msg-box { background: #f8f8f8; border: 1.5px solid #d0d0d0; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #555; line-height: 1.5; white-space: pre-wrap; margin-bottom: 10px; }
+
+/* Actions row */
+.card-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.action-btns { display: flex; gap: 4px; }
+.action-btn { padding: 6px 10px; border: 2px solid #d0d0d0; border-radius: 8px; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600; color: #666; transition: all 0.15s; font-family: inherit; }
+.action-btn:hover { border-color: #292928; color: #292928; }
+.action-btn.pressed { pointer-events: none; }
+.action-btn.pressed-booked { background: #22c55e; border-color: #22c55e; color: #fff; }
+.action-btn.pressed-refused { background: #f97316; border-color: #f97316; color: #fff; }
+.action-btn.pressed-noanswer { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
+
+.copy-btn { padding: 6px 12px; border: 2px solid #292928; border-radius: 8px; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600; color: #292928; transition: all 0.15s; white-space: nowrap; font-family: inherit; }
+.copy-btn:hover { background: #292928; color: #fff; }
+.copy-btn.copied { background: #c3f832; border-color: #c3f832; color: #292928; }
+
+.empty-state { text-align: center; padding: 48px 20px; color: #999; font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div class="drop-zone" id="dropZone">
+    <p>Перетащите <code>loyalty_report.json</code> сюда<br>или нажмите для выбора</p>
+    <input type="file" id="fileInput" accept=".json">
+</div>
+
+<div id="content" class="hidden">
+    <div class="header">
+        <h1>Loyalty Digest</h1>
+        <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="filters">
+        <select id="companySelect" class="select-full"><option value="">Все заведения</option></select>
+        <div class="selects-row">
+            <select id="staffSelect"><option value="">Все мастера</option></select>
+            <select id="serviceSelect"><option value="">Все услуги</option></select>
+        </div>
+        <div class="checkboxes">
+            <label><input type="checkbox" id="hideFired"> Скрыть уволенных</label>
+        </div>
+    </div>
+
+    <div class="cards" id="cards"></div>
+    <div class="empty-state hidden" id="emptyState">Нет клиентов в этой группе</div>
+</div>
+
+<script>
+let report = null;
+let currentTab = 'all';
+let currentStaffId = '';
+let currentCompanyId = '';
+let currentServiceId = '';
+let hideFired = false;
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files.length) loadFile(e.target.files[0]); });
+
+function loadFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            report = JSON.parse(e.target.result);
+            init();
+        } catch (err) {
+            alert('Ошибка парсинга JSON: ' + err.message);
+        }
+    };
+    reader.readAsText(file);
+}
+
+function getAllClients() {
+    const s = report.summary;
+    return [...s.outOfRhythm.clients, ...s.longAbsent.clients, ...s.lost.clients];
+}
+
+function applyFilters(clients) {
+    let result = clients;
+    if (currentStaffId) {
+        const id = Number(currentStaffId);
+        result = result.filter(c => c.primaryStaffId === id);
+    }
+    if (currentCompanyId) {
+        const id = Number(currentCompanyId);
+        result = result.filter(c => c.companyIds && c.companyIds.includes(id));
+    }
+    if (currentServiceId) {
+        const id = Number(currentServiceId);
+        result = result.filter(c => c.serviceIds && c.serviceIds.includes(id));
+    }
+    if (hideFired) {
+        const firedIds = new Set(report.byStaff.filter(s => s.fired).map(s => s.staffId));
+        result = result.filter(c => !c.primaryStaffId || !firedIds.has(c.primaryStaffId));
+    }
+    return result;
+}
+
+function getClients(tab) {
+    const s = report.summary;
+    let clients;
+    if (tab === 'all') {
+        clients = getAllClients();
+    } else {
+        clients = [...s[tab].clients];
+    }
+    return applyFilters(clients);
+}
+
+function sortClients(clients) {
+    return clients.slice().sort((a, b) => {
+        if (a.isVip !== b.isVip) return a.isVip ? -1 : 1;
+        return b.ratio - a.ratio;
+    });
+}
+
+function ratioClass(v) {
+    if (v < 1.5) return 'green';
+    if (v < 2.5) return 'orange';
+    return 'red';
+}
+
+function ratioBarPercent(v) {
+    return Math.min(100, (v / 3.0) * 100);
+}
+
+function serviceName(ids) {
+    if (!ids || !ids.length) return null;
+    const names = report.serviceNames || {};
+    return ids.map(id => names[String(id)] || '#' + id).join(', ');
+}
+
+function makeMessage(name) {
+    const firstName = name.split(' ')[0];
+    return 'Здравствуйте, ' + firstName + '! Давно вас не видели в нашем салоне. Хотите записаться? Будем рады вас видеть!';
+}
+
+function init() {
+    dropZone.classList.add('hidden');
+    document.getElementById('content').classList.remove('hidden');
+
+    // Company select
+    const companySel = document.getElementById('companySelect');
+    companySel.innerHTML = '<option value="">Все заведения</option>';
+    const companyNames = report.companyNames || {};
+    for (const [id, name] of Object.entries(companyNames).sort((a, b) => a[1].localeCompare(b[1]))) {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = name;
+        companySel.appendChild(opt);
+    }
+    companySel.onchange = () => { currentCompanyId = companySel.value; rebuildStaffSelect(); render(); };
+
+    rebuildStaffSelect();
+    document.getElementById('staffSelect').onchange = function() { currentStaffId = this.value; render(); };
+
+    // Service select
+    const svcSel = document.getElementById('serviceSelect');
+    svcSel.innerHTML = '<option value="">Все услуги</option>';
+    const svcNames = report.serviceNames || {};
+    for (const [id, name] of Object.entries(svcNames).sort((a, b) => a[1].localeCompare(b[1]))) {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = name;
+        svcSel.appendChild(opt);
+    }
+    svcSel.onchange = () => { currentServiceId = svcSel.value; render(); };
+
+    const cb = document.getElementById('hideFired');
+    cb.checked = hideFired;
+    cb.onchange = () => { hideFired = cb.checked; rebuildStaffSelect(); render(); };
+
+    render();
+}
+
+function rebuildStaffSelect() {
+    const sel = document.getElementById('staffSelect');
+    const prev = currentStaffId;
+    sel.innerHTML = '<option value="">Все мастера</option>';
+
+    const visibleStaff = report.byStaff.filter(staff => {
+        if (hideFired && staff.fired) return false;
+        if (!currentCompanyId) return true;
+        const cid = Number(currentCompanyId);
+        const all = [...staff.outOfRhythm.clients, ...staff.longAbsent.clients, ...staff.lost.clients];
+        return all.some(c => c.companyIds && c.companyIds.includes(cid));
+    });
+
+    let prevExists = false;
+    for (const staff of visibleStaff) {
+        const opt = document.createElement('option');
+        opt.value = staff.staffId;
+        opt.textContent = (staff.staffName || 'Мастер #' + staff.staffId) + (staff.fired ? ', уволен' : '');
+        if (String(staff.staffId) === prev) { opt.selected = true; prevExists = true; }
+        sel.appendChild(opt);
+    }
+    if (!prevExists) currentStaffId = '';
+}
+
+function render() {
+    const all = applyFilters(getAllClients());
+    const totalLost = all.reduce((s, c) => s + c.lostRevenue, 0);
+
+    document.getElementById('stats').innerHTML =
+        all.length + ' клиент' + plural(all.length) + ' выпали из ритма &middot; упущено ~<span class="lost-amount">' +
+        Math.round(totalLost).toLocaleString('ru-RU') + ' &#8381;</span>';
+
+    // Tabs
+    const tabDefs = [
+        { key: 'all', label: 'Все' },
+        { key: 'outOfRhythm', label: 'Выбились' },
+        { key: 'longAbsent', label: 'Давно не были' },
+        { key: 'lost', label: 'Потерянные' },
+    ];
+    const tabsEl = document.getElementById('tabs');
+    tabsEl.innerHTML = '';
+    for (const t of tabDefs) {
+        const count = getClients(t.key).length;
+        const btn = document.createElement('button');
+        btn.className = 'tab' + (currentTab === t.key ? ' active' : '');
+        btn.innerHTML = t.label + '<span class="count">' + count + '</span>';
+        btn.onclick = () => { currentTab = t.key; render(); };
+        tabsEl.appendChild(btn);
+    }
+
+    // Cards
+    const clients = sortClients(getClients(currentTab));
+    const cardsEl = document.getElementById('cards');
+    const emptyEl = document.getElementById('emptyState');
+    cardsEl.innerHTML = '';
+
+    if (clients.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+    }
+    emptyEl.classList.add('hidden');
+
+    for (const c of clients) {
+        const svc = serviceName(c.serviceIds);
+        const master = c.primaryStaffName;
+        const msg = makeMessage(c.name);
+        const cardId = 'msg-' + c.id;
+        const rc = ratioClass(c.ratio);
+
+        const card = document.createElement('div');
+        card.className = 'card' + (c.isVip ? ' vip' : '');
+        card.innerHTML =
+            '<div class="card-header">' +
+                '<div class="card-name-block">' +
+                    '<div class="card-name">' +
+                        (c.isVip ? '<span class="vip-pill">&#9733; VIP</span>' : '') +
+                        esc(c.name) +
+                    '</div>' +
+                    '<div class="card-phone">' + esc(c.phone) + '</div>' +
+                '</div>' +
+                '<span class="ratio-pill pill-' + rc + '">' + c.ratio.toFixed(1) + 'x</span>' +
+            '</div>' +
+
+            '<div class="ratio-bar-wrap">' +
+                '<div class="ratio-bar-track">' +
+                    '<div class="ratio-bar-fill bar-' + rc + '" style="width:' + ratioBarPercent(c.ratio) + '%"></div>' +
+                '</div>' +
+                '<div class="ratio-bar-labels">' +
+                    '<span>норма</span>' +
+                    '<span>' + c.ratio.toFixed(1) + 'x от ритма</span>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="card-details">' +
+                '<div class="detail-item"><span class="detail-label">Услуга</span><span class="detail-value">' + (svc ? esc(svc) : '&mdash;') + '</span></div>' +
+                '<div class="detail-item"><span class="detail-label">Мастер</span><span class="detail-value">' + (master ? esc(master) : '&mdash;') + '</span></div>' +
+                '<div class="detail-item"><span class="detail-label">Дней</span><span class="detail-value">' + c.daysSinceLastVisit + ' / ' + c.medianIntervalDays + '</span></div>' +
+                '<div class="detail-item"><span class="detail-label">Ср. чек</span><span class="detail-value">' + Math.round(c.avgCheck).toLocaleString('ru-RU') + ' &#8381;</span></div>' +
+            '</div>' +
+
+            '<div class="msg-box" id="' + cardId + '">' + esc(msg) + '</div>' +
+
+            '<div class="card-actions">' +
+                '<div class="action-btns">' +
+                    '<button class="action-btn" data-action="booked" data-card-id="' + c.id + '">Записан</button>' +
+                    '<button class="action-btn" data-action="refused" data-card-id="' + c.id + '">Отказался</button>' +
+                    '<button class="action-btn" data-action="noanswer" data-card-id="' + c.id + '">Недозвон</button>' +
+                '</div>' +
+                '<button class="copy-btn" data-msg-id="' + cardId + '">Копировать</button>' +
+            '</div>';
+
+        cardsEl.appendChild(card);
+    }
+
+    // Copy buttons
+    cardsEl.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const msgEl = document.getElementById(btn.dataset.msgId);
+            navigator.clipboard.writeText(msgEl.textContent).then(() => {
+                btn.textContent = 'Скопировано!';
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = 'Копировать'; btn.classList.remove('copied'); }, 1500);
+            });
+        });
+    });
+
+    // Action buttons
+    cardsEl.querySelectorAll('.action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const card = btn.closest('.card');
+            const group = btn.closest('.action-btns');
+            group.querySelectorAll('.action-btn').forEach(b => {
+                b.classList.remove('pressed', 'pressed-booked', 'pressed-refused', 'pressed-noanswer');
+            });
+            const action = btn.dataset.action;
+            btn.classList.add('pressed', 'pressed-' + action);
+            card.classList.toggle('done', action === 'booked' || action === 'refused');
+        });
+    });
+}
+
+function plural(n) {
+    const mod = n % 10;
+    const mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 14) return 'ов';
+    if (mod === 1) return '';
+    if (mod >= 2 && mod <= 4) return 'а';
+    return 'ов';
+}
+
+function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+</script>
+</body>
+</html>
